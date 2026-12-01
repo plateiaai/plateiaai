@@ -15,7 +15,7 @@
       height: 100%;
       overflow: hidden;
       font-family: Arial, sans-serif;
-      background: #dededb;
+      background: #8ea4b8;
     }
 
     canvas {
@@ -46,7 +46,7 @@
       margin: 0;
       max-width: 460px;
       text-align: center;
-      color: #62625f;
+      color: #26313b;
       font-size: 13px;
       line-height: 1.5;
       font-weight: bold;
@@ -54,7 +54,7 @@
 
     .note {
       margin: 0;
-      color: #62625f;
+      color: #26313b;
       font-size: 11px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
@@ -86,7 +86,7 @@
     .icons a:hover img { filter: none; opacity: 1; }
 
     .contact {
-      color: #62625f;
+      color: #26313b;
       font-size: 11px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
@@ -98,7 +98,7 @@
     nav { display: flex; gap: 22px; pointer-events: auto; }
 
     nav a {
-      color: #62625f;
+      color: #26313b;
       font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
@@ -125,7 +125,7 @@
 
     .panel h2 {
       margin: 0 0 28px;
-      color: #62625f;
+      color: #26313b;
       font-size: 13px;
       font-weight: normal;
       letter-spacing: 0.16em;
@@ -136,7 +136,7 @@
       position: absolute;
       left: 50%;
       transform: translateX(-50%);
-      color: #62625f;
+      color: #26313b;
       font-size: 12px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
@@ -302,8 +302,8 @@
     document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#dededb');
-    scene.fog = new THREE.Fog('#dededb', 9, 26);
+    scene.background = new THREE.Color('#8ea4b8');
+    scene.fog = new THREE.Fog('#8ea4b8', 9, 26);
 
     const camera = new THREE.PerspectiveCamera(
       45,
@@ -334,13 +334,15 @@
     scene.add(light);
 
     // --------------------------------------------------
-    // PARTICLE FIELD (with room for click-spawned dots)
+    // SNOWFALL (with room for click-spawned flakes)
     // --------------------------------------------------
 
     const BASE_PARTICLES = 1800;
     const MAX_SPAWNED = 6000;
     const MAX_PARTICLES = BASE_PARTICLES + MAX_SPAWNED;
     const SPREAD = 7.5;
+    const SNOW_TOP = SPREAD * 0.6;
+    const SNOW_HEIGHT = SNOW_TOP * 2;
 
     const positions = new Float32Array(MAX_PARTICLES * 3);
     const particles = [];
@@ -352,7 +354,9 @@
         angle,
         radius,
         y,
-        speed: 0.035 + Math.random() * 0.10,
+        speed: 0.01 + Math.random() * 0.03,
+        fall: 0.18 + Math.random() * 0.32,
+        sway: 0.05 + Math.random() * 0.12,
         phase: Math.random() * Math.PI * 2,
         origin: null,
         born: 0
@@ -368,16 +372,20 @@
     }
     particleCount = BASE_PARTICLES;
 
-    // Make a round particle texture.
+    // Soft snowflake texture: bright core with a faint cool rim so the
+    // flakes still read against the pale sky.
     const particleCanvas = document.createElement('canvas');
     particleCanvas.width = 64;
     particleCanvas.height = 64;
 
     const context = particleCanvas.getContext('2d');
-    context.beginPath();
-    context.arc(32, 32, 28, 0, Math.PI * 2);
-    context.fillStyle = '#ffffff';
-    context.fill();
+    const flake = context.createRadialGradient(32, 32, 0, 32, 32, 30);
+    flake.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    flake.addColorStop(0.55, 'rgba(255, 255, 255, 0.95)');
+    flake.addColorStop(0.8, 'rgba(150, 168, 186, 0.55)');
+    flake.addColorStop(1, 'rgba(150, 168, 186, 0)');
+    context.fillStyle = flake;
+    context.fillRect(0, 0, 64, 64);
 
     const particleGeometry = new THREE.BufferGeometry();
     particleGeometry.setAttribute(
@@ -389,20 +397,20 @@
     const field = new THREE.Points(
       particleGeometry,
       new THREE.PointsMaterial({
-        color: 0x30302e,
-        size: 0.018,
+        color: 0xffffff,
+        size: 0.045,
         map: new THREE.CanvasTexture(particleCanvas),
         transparent: true,
-        opacity: 0.7,
-        alphaTest: 0.1,
+        opacity: 0.95,
+        alphaTest: 0.02,
         sizeAttenuation: true,
         depthWrite: false
       })
     );
     scene.add(field);
 
-    // Burst a handful of dots out of a world-space point; they drift
-    // outwards and then settle into the same orbit as the others.
+    // Burst a handful of flakes out of a world-space point; they drift
+    // outwards and then join the snowfall.
     function spawnDots(point, amount) {
       const local = field.worldToLocal(point.clone());
       const now = performance.now();
@@ -437,8 +445,18 @@
     // --------------------------------------------------
 
     const palette = {
-      grass: '#7f9a5e',
+      grass: '#f4f6f8',
       paving: '#e3c9a0',
+      snow: '#fbfcfd',
+      ice: '#cfe6ee',
+      pine: '#2f6b45',
+      wreath: '#3d7a4f',
+      ribbon: '#c8323a',
+      gift1: '#c8323a',
+      gift2: '#2f6b45',
+      gift3: '#e9b949',
+      carrot: '#e07a2e',
+      coal: '#2a2a2a',
       stone: '#cdb48c',
       water: '#5fb3b0',
       wallTerracotta: '#d9774f',
@@ -446,7 +464,7 @@
       wallSand: '#d8b98f',
       roof: '#b9503a',
       roofDark: '#8f4a3a',
-      umbrella: '#f0a63a',
+      umbrella: '#c8323a',
       tree: '#5d8a4e',
       trunk: '#6b4e3a',
       pole: '#3a3a38'
@@ -500,18 +518,81 @@
       return geometry;
     }
 
+    // Glowing bulbs (shared, so they can twinkle together).
+    const bulbColors = ['#ff4b4b', '#ffd24a', '#4bb3ff', '#5fe07a'];
+    const bulbMaterials = bulbColors.map(color => new THREE.MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: 1.5,
+      roughness: 0.4
+    }));
+    const bulbGeometry = new THREE.SphereGeometry(0.025, 8, 6);
+
+    function bulb(parent, x, y, z, index) {
+      const mesh = new THREE.Mesh(bulbGeometry, bulbMaterials[index % bulbMaterials.length]);
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
+    }
+
+    const starMaterial = new THREE.MeshStandardMaterial({
+      color: '#ffd24a',
+      emissive: '#ffc21a',
+      emissiveIntensity: 1.4,
+      roughness: 0.4,
+      flatShading: true
+    });
+
+    function starGeometry(outer, inner, depth) {
+      const shape = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outer : inner;
+        const a = Math.PI / 2 + (i * Math.PI) / 5;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) shape.moveTo(px, py); else shape.lineTo(px, py);
+      }
+      shape.closePath();
+      const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+      geometry.translate(0, 0, -depth / 2);
+      return geometry;
+    }
+
+    function wreath(parent, x, y, z) {
+      addMesh(parent, new THREE.TorusGeometry(0.09, 0.03, 6, 12), palette.wreath, x, y, z, false);
+      addMesh(parent, new THREE.BoxGeometry(0.05, 0.04, 0.03), palette.ribbon, x, y - 0.09, z + 0.02, false);
+    }
+
     function building(parent, x, z, w, d, h, wall, roof, rotation = 0) {
       const group = new THREE.Group();
       group.position.set(x, 0.3, z);
       group.rotation.y = rotation;
 
       addMesh(group, new THREE.BoxGeometry(w, h, d), wall, 0, h / 2, 0);
+      const roofHeight = Math.min(w, d) * 0.45;
       addMesh(
         group,
-        roofGeometry(w + 0.08, d + 0.08, Math.min(w, d) * 0.45),
+        roofGeometry(w + 0.08, d + 0.08, roofHeight),
         roof,
         0, h, 0
       );
+
+      // Snow resting on the top of the roof.
+      const capScale = 0.6;
+      addMesh(
+        group,
+        roofGeometry((w + 0.08) * capScale + 0.03, d + 0.12, roofHeight * capScale + 0.015),
+        palette.snow,
+        0, h + roofHeight * (1 - capScale), 0
+      );
+
+      // String of lights along the front eave, and a wreath on the façade.
+      const bulbs = Math.round(w / 0.14);
+      for (let i = 0; i <= bulbs; i++) {
+        const bx = -w / 2 + (i / bulbs) * w;
+        const sag = Math.sin((i / bulbs) * Math.PI * 3) * 0.02;
+        bulb(group, bx, h - 0.04 - Math.abs(sag), d / 2 + 0.04, i);
+      }
+      wreath(group, 0, h * 0.62, d / 2 + 0.03);
 
       parent.add(group);
     }
@@ -530,6 +611,12 @@
         palette.umbrella,
         x, 0.8, z
       );
+      addMesh(
+        parent,
+        new THREE.ConeGeometry(0.17, 0.07, 8),
+        palette.snow,
+        x, 0.84, z
+      );
     }
 
     function tree(parent, x, z, scale = 1) {
@@ -546,6 +633,13 @@
         palette.tree,
         x, 0.3 + 0.5 * scale, z
       );
+      addMesh(
+        parent,
+        new THREE.ConeGeometry(0.105 * scale, 0.28 * scale, 7),
+        palette.snow,
+        x, 0.3 + 0.67 * scale, z,
+        false
+      );
     }
 
     function lamp(parent, x, z) {
@@ -556,13 +650,73 @@
         x, 0.64, z,
         false
       );
-      addMesh(
-        parent,
+      const lantern = new THREE.Mesh(
         new THREE.BoxGeometry(0.06, 0.06, 0.06),
-        palette.pole,
-        x, 0.96, z,
-        false
+        new THREE.MeshStandardMaterial({
+          color: '#ffe2a0',
+          emissive: '#ffb84a',
+          emissiveIntensity: 1.6
+        })
       );
+      lantern.position.set(x, 0.96, z);
+      parent.add(lantern);
+      addMesh(parent, new THREE.TorusGeometry(0.05, 0.018, 6, 10), palette.wreath, x, 0.82, z, false);
+      addMesh(parent, new THREE.BoxGeometry(0.035, 0.03, 0.02), palette.ribbon, x, 0.77, z + 0.01, false);
+    }
+
+    // A tall decorated Christmas tree with a star on top.
+    function christmasTree(parent, x, baseY, z) {
+      addMesh(parent, new THREE.CylinderGeometry(0.05, 0.06, 0.14, 6), palette.trunk, x, baseY + 0.07, z, false);
+
+      const tiers = [
+        { r: 0.46, h: 0.5, y: baseY + 0.38 },
+        { r: 0.36, h: 0.44, y: baseY + 0.64 },
+        { r: 0.25, h: 0.38, y: baseY + 0.88 }
+      ];
+      let index = 0;
+      tiers.forEach(tier => {
+        addMesh(parent, new THREE.ConeGeometry(tier.r, tier.h, 8), palette.pine, x, tier.y, z);
+
+        // Ornaments scattered over the cone's surface.
+        const count = Math.round(tier.r * 30);
+        for (let i = 0; i < count; i++) {
+          const t = 0.08 + Math.random() * 0.55;
+          const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+          const r = tier.r * (1 - t) + 0.01;
+          bulb(parent, x + Math.cos(a) * r, tier.y - tier.h / 2 + t * tier.h, z + Math.sin(a) * r, index++);
+        }
+      });
+
+      const star = new THREE.Mesh(starGeometry(0.1, 0.045, 0.03), starMaterial);
+      star.position.set(x, baseY + 1.13, z);
+      parent.add(star);
+    }
+
+    function gift(parent, x, z, size, color, rotation) {
+      const box = addMesh(parent, new THREE.BoxGeometry(size, size * 0.8, size), color, x, 0.26 + size * 0.4, z);
+      box.rotation.y = rotation;
+      addMesh(box, new THREE.BoxGeometry(size + 0.005, size * 0.8 + 0.005, size * 0.22), palette.snow, 0, 0, 0, false);
+      addMesh(box, new THREE.BoxGeometry(size * 0.22, size * 0.8 + 0.005, size + 0.005), palette.snow, 0, 0, 0, false);
+    }
+
+    function snowman(parent, x, z, rotation = 0) {
+      const group = new THREE.Group();
+      group.position.set(x, 0.2, z);
+      group.rotation.y = rotation;
+
+      addMesh(group, new THREE.IcosahedronGeometry(0.17, 1), palette.snow, 0, 0.15, 0);
+      addMesh(group, new THREE.IcosahedronGeometry(0.12, 1), palette.snow, 0, 0.38, 0);
+      addMesh(group, new THREE.IcosahedronGeometry(0.085, 1), palette.snow, 0, 0.55, 0);
+
+      const nose = addMesh(group, new THREE.ConeGeometry(0.018, 0.09, 6), palette.carrot, 0, 0.55, 0.11, false);
+      nose.rotation.x = Math.PI / 2;
+      addMesh(group, new THREE.SphereGeometry(0.012, 6, 4), palette.coal, -0.03, 0.58, 0.075, false);
+      addMesh(group, new THREE.SphereGeometry(0.012, 6, 4), palette.coal, 0.03, 0.58, 0.075, false);
+      addMesh(group, new THREE.TorusGeometry(0.09, 0.022, 6, 12), palette.ribbon, 0, 0.47, 0, false).rotation.x = Math.PI / 2;
+      addMesh(group, new THREE.CylinderGeometry(0.07, 0.07, 0.015, 10), palette.coal, 0, 0.625, 0, false);
+      addMesh(group, new THREE.CylinderGeometry(0.05, 0.05, 0.09, 10), palette.coal, 0, 0.675, 0, false);
+
+      parent.add(group);
     }
 
     function createSquare() {
@@ -574,10 +728,16 @@
 
       // Octagonal fountain in the middle.
       addMesh(square, new THREE.CylinderGeometry(0.62, 0.66, 0.14, 8), palette.stone, 0.2, 0.33, 0.2);
-      addMesh(square, new THREE.CylinderGeometry(0.52, 0.52, 0.02, 8), palette.water, 0.2, 0.4, 0.2, false);
-      addMesh(square, new THREE.CylinderGeometry(0.07, 0.09, 0.36, 8), palette.stone, 0.2, 0.58, 0.2);
-      addMesh(square, new THREE.CylinderGeometry(0.24, 0.12, 0.08, 8), palette.stone, 0.2, 0.78, 0.2);
-      addMesh(square, new THREE.CylinderGeometry(0.03, 0.05, 0.22, 8), palette.stone, 0.2, 0.92, 0.2);
+      addMesh(square, new THREE.CylinderGeometry(0.52, 0.52, 0.02, 8), palette.ice, 0.2, 0.4, 0.2, false);
+
+      // The fountain is frozen over and hosts the town's Christmas tree.
+      christmasTree(square, 0.2, 0.41, 0.2);
+
+      // Presents around the fountain.
+      gift(square, 0.95, 0.55, 0.16, palette.gift1, 0.3);
+      gift(square, 0.85, 0.85, 0.12, palette.gift3, -0.4);
+      gift(square, -0.45, 0.75, 0.14, palette.gift2, 0.7);
+      gift(square, 0.5, 1.0, 0.11, palette.gift1, 1.1);
 
       // Buildings framing the back and left side of the square.
       building(square, -1.6, -2.05, 1.3, 0.8, 1.2, palette.wallSand, palette.roofDark);
@@ -602,6 +762,9 @@
       tree(square, 2.3, 2.25, 1.2);
       tree(square, 1.1, 2.3);
       tree(square, -0.2, 2.3, 1.15);
+
+      // A snowman keeping watch on the snowy lawn.
+      snowman(square, 2.2, -0.85, Math.PI / 2.4);
 
       // Centre the model vertically.
       square.position.y = -0.55;
@@ -719,11 +882,16 @@
         const p = particles[i];
         p.angle += p.speed * delta;
 
-        let x = Math.cos(p.angle) * p.radius;
-        let y = p.y + Math.sin(time * 0.28 + p.phase) * 0.32;
-        let z = Math.sin(p.angle) * p.radius;
+        // Fall, and wrap back to the top once below the field.
+        p.y -= p.fall * delta;
+        if (p.y < -SNOW_TOP) p.y += SNOW_HEIGHT;
 
-        // Freshly spawned dots ease out from the click point.
+        const drift = Math.sin(time * 0.9 + p.phase) * p.sway;
+        let x = Math.cos(p.angle) * p.radius + drift;
+        let y = p.y;
+        let z = Math.sin(p.angle) * p.radius + Math.cos(time * 0.7 + p.phase) * p.sway;
+
+        // Freshly spawned flakes ease out from the click point.
         if (p.origin) {
           const t = (now - p.born) / BURST_MS;
           if (t >= 1) {
@@ -742,6 +910,12 @@
       }
 
       particleGeometry.attributes.position.needsUpdate = true;
+
+      // Twinkle the festive lights.
+      bulbMaterials.forEach((material, i) => {
+        material.emissiveIntensity = 1.1 + Math.sin(time * 2.2 + i * 1.7) * 0.9;
+      });
+      starMaterial.emissiveIntensity = 1.2 + Math.sin(time * 1.5) * 0.4;
       field.rotation.y = Math.sin(time * 0.07) * 0.12;
 
       if (!dragging) {
